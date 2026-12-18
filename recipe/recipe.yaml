@@ -1,45 +1,73 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/prefix-dev/recipe-format/main/schema.json
 schema_version: 1
 
 context:
   version: "9.0.0"
+  cargo_wrapper: cargo-auditable-wrapper${{ ".bat" if win else ".sh" }}
 
 package:
   name: complexipy
   version: ${{ version }}
 
 source:
-  url: https://pypi.org/packages/source/c/complexipy/complexipy-${{ version }}.tar.gz
+  url: https://files.pythonhosted.org/packages/source/c/complexipy/complexipy-${{ version }}.tar.gz
   sha256: bd4a1f6a109158c334c504eaefb3193d614bd0853034b9c3485f3fcf1ead1fb3
 
 build:
-  number: 0
+  number: 1
   script:
-    - if: win
-      then: git config --system core.longpaths true
-    - cargo-bundle-licenses --format yaml --output THIRDPARTY.yml
-    - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
+    env:
+      CARGO_PROFILE_RELEASE_STRIP: symbols
+      CARGO_PROFILE_RELEASE_LTO: fat
+      CARGO: ${{ cargo_wrapper }}
+    content:
+      - if: win
+        then:
+          - copy "%RECIPE_DIR%\${{ cargo_wrapper }}" "%BUILD_PREFIX%\Library\bin\"
+          - git config --system core.longpaths true
+        else:
+          - cp "${RECIPE_DIR}/cargo-auditable-wrapper.sh" "${BUILD_PREFIX}/bin/"
+          - chmod 755 "${BUILD_PREFIX}/bin/${{ cargo_wrapper }}"
+      - cargo-bundle-licenses --format yaml --output THIRDPARTY.yml
+      - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation --check-build-dependencies
   python:
     entry_points:
       - complexipy = complexipy.cli:main
 
 requirements:
   build:
-    - ${{ stdlib('c') }}
     - ${{ compiler('c') }}
     - ${{ compiler('rust') }}
+    - ${{ stdlib('c') }}
+    - cargo-auditable
     - cargo-bundle-licenses
     - git
+    - if: build_platform != host_platform
+      then:
+        - cross-python_${{ host_platform }}
+        - python
+        - maturin >=1.9.4,<2.0
   host:
-    - python
     - maturin >=1.9.4,<2.0
     - pip
+    - python
   run:
     - python
 
 tests:
-  - python:
-      imports:
+  - package_contents:
+      strict: true
+      bin:
         - complexipy
+      files:
+        - if: win
+          then:
+            - Scripts/complexipy-script.py
+      site_packages:
+        - complexipy/**
+        - complexipy-${{ version }}.dist-info/**
+  - python:
+      imports: complexipy
       pip_check: true
   - script:
       - complexipy --help
@@ -50,8 +78,9 @@ about:
   license_file:
     - LICENSE
     - THIRDPARTY.yml
-  homepage: https://github.com/rohaquinlop/complexipy
-  documentation: https://rohaquinlop.github.io/complexipy/
+  homepage: https://pypi.org/project/complexipy
+  repository: https://github.com/rohaquinlop/complexipy
+  documentation: https://rohaquinlop.github.io/complexipy
 
 extra:
   recipe-maintainers:
