@@ -42,6 +42,11 @@ requirements:
     - cargo-auditable
     - cargo-bundle-licenses
     - git
+    - if: build_platform != host_platform
+      then:
+        - cross-python_${{ host_platform }}
+        - python ${{ python_min }}.*
+        - maturin >=1.9.4,<2.0
   host:
     - maturin >=1.9.4,<2.0
     - pip
