@@ -52,6 +52,8 @@ requirements:
 tests:
   - package_contents:
       strict: true
+      bin:
+        - complexipy
       site_packages:
         - complexipy/**
         - complexipy-${{ version }}.dist-info/**
