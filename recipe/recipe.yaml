@@ -59,6 +59,10 @@ tests:
       strict: true
       bin:
         - complexipy
+      files:
+        - if: win
+          then:
+            - Scripts/complexipy-script.py
       site_packages:
         - complexipy/**
         - complexipy-${{ version }}.dist-info/**
